@@ -442,10 +442,26 @@ export default function PositioningClient({ initial }: { initial: Initial }) {
                     <div><button type="button" className="btn primary" onClick={() => act("submit")}>Submit for review</button></div>
                   </div>
                 ) : null}
+                {turns.length > 0 && (
+                  <div className="acts">
+                    <button
+                      type="button"
+                      className="btn"
+                      title="Keeps your evidence and resets the target"
+                      onClick={() => {
+                        setInput("My direction has changed. Here's what changed and why: ");
+                        setView("chat");
+                        setTimeout(() => { const t = taRef.current; if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }, 0);
+                      }}
+                    >
+                      My direction changed
+                    </button>
+                  </div>
+                )}
                 {!phase2 && (turns.length > 0 || profile) && (
                   confirmReset ? (
                     <div className="confirm">
-                      <span>Erase this conversation and profile?</span>
+                      <span>Erase everything, including your evidence? If your direction changed, use "My direction changed" instead.</span>
                       <button type="button" className="btn dark" onClick={() => act("reset")}>Erase</button>
                       <button type="button" className="btn" onClick={() => setConfirmReset(false)}>Keep</button>
                     </div>
