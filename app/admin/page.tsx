@@ -5,6 +5,9 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import AddClient from "./AddClient";
 import { removeClient } from "./actions";
 import SignInLink from "./SignInLink";
+import type { Report } from "@/lib/report";
+
+const MOMENTUM: Record<string, string> = { moving: "ok", slow: "gold", stuck: "alert" };
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +22,14 @@ const LABEL: Record<string, { text: string; cls: string }> = {
 export default async function Admin() {
   const user = await requireAdmin();
   const db = supabaseAdmin();
-  const [{ data: clients }, { data: recs }] = await Promise.all([
+  const [{ data: clients }, recsWithReport] = await Promise.all([
     db.from("clients").select("email,name,created_at").order("created_at", { ascending: false }),
-    db.from("positioning").select("email,status,profile,updated_at"),
+    db.from("positioning").select("email,status,profile,updated_at,report"),
   ]);
+  // Fall back if the report column hasn't been added yet.
+  const recs = recsWithReport.error
+    ? (await db.from("positioning").select("email,status,profile,updated_at")).data
+    : recsWithReport.data;
   const { data: intakes } = await db.from("intake").select("email,submitted_at,confirmed_at");
   const intakeBy = new Map((intakes || []).map((r) => [String(r.email).toLowerCase(), r]));
   const byEmail = new Map((recs || []).map((r) => [String(r.email).toLowerCase(), r]));
@@ -31,7 +38,8 @@ export default async function Admin() {
     const key = !r ? "none" : r.status === "draft" ? (r.profile ? "ready" : "draft") : r.status;
     const it = intakeBy.get(c.email);
     const goals = !it?.submitted_at ? "none" : it.confirmed_at ? "confirmed" : "submitted";
-    return { ...c, key, goals, updated: r?.updated_at as string | undefined };
+    const rep = (r as { report?: Report | null } | undefined)?.report || null;
+    return { ...c, key, goals, rep, updated: r?.updated_at as string | undefined };
   });
   const order = ["submitted", "ready", "draft", "none", "approved"];
   rows.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
@@ -58,7 +66,7 @@ export default async function Admin() {
           ) : (
             <div className="table-wrap">
               <table className="clients">
-                <thead><tr><th>Client</th><th>Goals</th><th>Positioning</th><th>Last activity</th><th></th></tr></thead>
+                <thead><tr><th>Client</th><th>Goals</th><th>Positioning</th><th>Last prep</th><th>Last activity</th><th></th></tr></thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.email}>
@@ -68,6 +76,14 @@ export default async function Admin() {
                       </td>
                       <td><span className={`pill ${r.goals === "confirmed" ? "ok" : r.goals === "submitted" ? "alert" : ""}`}>{r.goals === "confirmed" ? "Confirmed" : r.goals === "submitted" ? "Review goals" : "Not submitted"}</span></td>
                       <td><span className={`pill ${LABEL[r.key].cls}`}>{LABEL[r.key].text}</span></td>
+                      <td>
+                        {r.rep ? (
+                          <>
+                            <span className={`pill ${MOMENTUM[r.rep.momentum] || ""}`}>{r.rep.momentum[0].toUpperCase() + r.rep.momentum.slice(1)} · {r.rep.checkpoints.filter((c) => c.status === "done").length}/{r.rep.checkpoints.length}</span>
+                            {r.rep.stuck_on && <div className="muted small stuck">{r.rep.stuck_on}</div>}
+                          </>
+                        ) : <span className="muted small">—</span>}
+                      </td>
                       <td className="muted small">{r.updated ? new Date(r.updated).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Chicago" }) : "—"}</td>
                       <td>
                         <SignInLink email={r.email} />

@@ -38,3 +38,6 @@ create table if not exists public.intake (
   updated_at   timestamptz not null default now()
 );
 alter table public.intake enable row level security;
+
+-- Added Dec 2026: saved session-prep report for each client.
+alter table public.positioning add column if not exists report jsonb;

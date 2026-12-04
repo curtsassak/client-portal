@@ -7,8 +7,11 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { setStatus, updateMeasures, setGoalsConfirmed } from "../../actions";
 import { getIntakeByEmail, INTAKE_QUESTIONS, STATUS_LABEL } from "@/lib/intake";
 import type { Turn } from "@/lib/positioning";
+import type { Report } from "@/lib/report";
+import ProgressReport from "../../ProgressReport";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 export default async function ClientDetail({ params }: { params: { email: string } }) {
   const user = await requireAdmin();
@@ -32,6 +35,8 @@ export default async function ClientDetail({ params }: { params: { email: string
           <h2 className="h-xl">{name}</h2>
           <p className="muted">{email}</p>
         </div>
+
+        {rec && <ProgressReport email={email} initial={(rec.report as Report) || null} messages={turns.length} />}
 
         {intake?.submitted_at ? (
           <section className="panel goals-admin">
