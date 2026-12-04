@@ -20,6 +20,7 @@ export type Report = {
   signals: string;
   checkpoints: { id: string; status: CheckStatus; note: string }[];
   stuck_on: string;
+  direction_changes?: string[];
   patterns: string[];
   homework: string;
   questions: string[];
@@ -36,11 +37,12 @@ Pain point depth test: a pain point is "strong" only if it names the visible sym
 Differentiator types: "differentiator" (a reason to choose them over the alternatives), "credibility" (proof of scale or trust, not a reason to choose them), "generic" (table-stakes language like "strategic leader").
 Checkpoint status: "done" only if it meets the test; "partial" if attempted but not meeting the test; "missing" if not attempted.
 "patterns": behaviors worth ${STRATEGIST}'s attention, such as describing experience instead of buyer problems, refusing to cut directions, skipping homework, accepting the tool's suggestions without adding their own evidence. Describe the behavior, not the person.
+"direction_changes": every change of direction in the conversation, oldest first, each as "from → to (reason)". Empty if none. Two or more changes without new information behind them is a pattern worth naming.
 "questions": 3 questions ${STRATEGIST} should open the session with, aimed at what's blocking progress.
 "homework": what the client was last asked to do before the next session, and whether there's evidence they did it.
 
 Reply with ONLY a JSON object, no prose, in exactly this shape:
-{"where": string, "momentum": "moving"|"slow"|"stuck", "read": string, "target": {"primary": string, "backup": string, "other_directions": string[]}, "kill_list": string[], "pain_points": [{"text": string, "grade": "strong"|"vague", "missing": string}], "differentiators": [{"text": string, "proof": string, "type": "differentiator"|"credibility"|"generic"}], "alternatives": string[], "best_fit": string, "signals": string, "checkpoints": [{"id": string, "status": "done"|"partial"|"missing", "note": string}], "stuck_on": string, "patterns": string[], "homework": string, "questions": string[]}
+{"where": string, "momentum": "moving"|"slow"|"stuck", "read": string, "target": {"primary": string, "backup": string, "other_directions": string[]}, "kill_list": string[], "pain_points": [{"text": string, "grade": "strong"|"vague", "missing": string}], "differentiators": [{"text": string, "proof": string, "type": "differentiator"|"credibility"|"generic"}], "alternatives": string[], "best_fit": string, "signals": string, "checkpoints": [{"id": string, "status": "done"|"partial"|"missing", "note": string}], "stuck_on": string, "direction_changes": string[], "patterns": string[], "homework": string, "questions": string[]}
 Use these checkpoint ids in this order: ${CHECKPOINTS.map((c) => c.id).join(", ")}. Use empty strings or empty arrays for anything not yet discussed.`;
 
 function transcript(turns: Turn[], budget = 250_000) {

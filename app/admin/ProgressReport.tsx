@@ -123,6 +123,12 @@ export default function ProgressReport({ email, initial, messages }: { email: st
             </ul>
           </div>
 
+          {report.direction_changes && report.direction_changes.length > 0 && (
+            <div className="report-block">
+              <h4>Direction changes ({report.direction_changes.length})</h4>
+              <ol>{report.direction_changes.map((d, i) => <li key={i}>{d}</li>)}</ol>
+            </div>
+          )}
           {report.patterns.length > 0 && (
             <div className="report-block">
               <h4>Patterns to watch</h4>

@@ -217,3 +217,5 @@ ul.checks li[data-s="partial"] .mark { color: var(--gold-ink); }
 ul.checks li[data-s="missing"] .mark { color: var(--muted); }
 .stuck { max-width: 28ch; margin-top: 4px; }
 @media (max-width: 760px) { .report-grid { grid-template-columns: minmax(0, 1fr); } }
+details.version { border-top: 1px solid var(--line); padding: 8px 0; }
+details.version summary { cursor: pointer; }

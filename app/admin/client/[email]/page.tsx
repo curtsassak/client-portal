@@ -25,6 +25,16 @@ export default async function ClientDetail({ params }: { params: { email: string
   const intake = await getIntakeByEmail(email).catch(() => null);
   const fmt = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
   const turns: Turn[] = (rec?.turns as Turn[]) || [];
+  // Past profiles live in the transcript; list every distinct version except the current one.
+  const versions: string[] = [];
+  for (const t of turns) {
+    if (t.role !== "assistant") continue;
+    for (const m of t.content.matchAll(/<<<PROFILE\s*([\s\S]*?)PROFILE>>>/g)) {
+      const v = m[1].trim();
+      if (v && versions[versions.length - 1] !== v) versions.push(v);
+    }
+  }
+  const earlier = versions.filter((v) => v !== (rec?.profile || "").trim()).reverse();
 
   return (
     <div className="page">
@@ -120,6 +130,19 @@ export default async function ClientDetail({ params }: { params: { email: string
                 {rec.linkedin ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{rec.linkedin}</ReactMarkdown> : <p className="muted">No LinkedIn drafts yet.</p>}
               </section>
             </div>
+
+            {earlier.length > 0 && (
+              <details className="panel">
+                <summary>Earlier profile versions ({earlier.length})</summary>
+                <p className="muted small">Every profile the tool produced before the current one, newest first. Useful when a client changed direction.</p>
+                {earlier.map((v, i) => (
+                  <details key={i} className="version">
+                    <summary>Version {earlier.length - i}</summary>
+                    <div className="doc"><ReactMarkdown remarkPlugins={[remarkGfm]}>{v}</ReactMarkdown></div>
+                  </details>
+                ))}
+              </details>
+            )}
 
             <details className="panel">
               <summary>Conversation ({turns.length} messages)</summary>
